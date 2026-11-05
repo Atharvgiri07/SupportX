@@ -1,0 +1,145 @@
+.ticket-timeline {
+  background-color: var(--color-surface);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card);
+}
+
+.timeline-title {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  color: var(--color-text);
+  font-size: 1.25rem;
+}
+
+.timeline-loading, .timeline-empty {
+  padding: 2rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.timeline-container {
+  position: relative;
+  padding-left: 2rem;
+}
+
+.timeline-container::before {
+  content: '';
+  position: absolute;
+  left: 0.75rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--color-border);
+}
+
+.timeline-item {
+  position: relative;
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeInRight 0.5s ease-out forwards;
+}
+
+.timeline-item:last-child {
+  margin-bottom: 0;
+}
+
+@keyframes fadeInRight {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.timeline-icon-wrapper {
+  position: absolute;
+  left: -2rem;
+  top: 0.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background-color: var(--color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.timeline-icon {
+  font-size: 1.2rem;
+}
+
+.timeline-icon.created, .timeline-icon.resolved { color: var(--color-success); }
+.timeline-icon.assigned, .timeline-icon.reassigned { color: var(--color-primary); }
+.timeline-icon.status-changed, .timeline-icon.reopened { color: var(--color-warning); }
+.timeline-icon.priority-changed { color: var(--color-danger); }
+.timeline-icon.comment-added { color: #8b5cf6; } /* purple */
+.timeline-icon.closed { color: var(--color-text-muted); }
+.timeline-icon.rated { color: #f59e0b; } /* yellow */
+.timeline-icon.default { color: var(--color-text-muted); }
+
+.timeline-content {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.timeline-action {
+  font-weight: 600;
+  color: var(--color-text);
+  text-transform: capitalize;
+}
+
+.timeline-time {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.timeline-user {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.timeline-desc {
+  color: var(--color-text);
+  font-size: 0.95rem;
+  margin-bottom: 0.5rem;
+}
+
+.timeline-changes {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--color-surface);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  border: 1px solid var(--color-border);
+}
+
+.old-val {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.val-sep {
+  margin: 0 0.5rem;
+  color: var(--color-text-muted);
+}
+
+.new-val {
+  color: var(--color-text);
+  font-weight: 500;
+}

@@ -1,0 +1,121 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SUPPORTX EMPLOYEE TICKETS WORKSPACE STYLES
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.my-tickets-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+.my-tickets-header {
+  margin-bottom: 20px;
+}
+
+.my-tickets-header h1 {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+/* KPI Counters Grid */
+.my-tickets-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.my-tickets-kpi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  transition: all 0.15s ease;
+}
+
+.my-tickets-kpi:hover,
+.my-tickets-kpi.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.my-tickets-filter-card {
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.my-tickets-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+}
+
+.my-tickets-search-input {
+  width: 100%;
+  height: 38px;
+  padding-left: 36px !important;
+  font-size: 13.5px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+  outline: none;
+}
+
+.my-tickets-search-input:focus {
+  border-color: var(--color-primary);
+}
+
+.my-tickets-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.my-tickets-select {
+  height: 38px;
+  padding: 0 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+
+.my-tickets-list-space {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.empty-tickets-card {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--color-text-muted);
+}
+
+.empty-tickets-card h4 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 8px 0 4px;
+}
+
+.empty-tickets-card p {
+  font-size: 13px;
+  margin: 0;
+}

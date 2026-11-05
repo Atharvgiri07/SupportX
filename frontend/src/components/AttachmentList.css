@@ -1,0 +1,13 @@
+.attachment-list { margin: 1rem 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 1rem; }
+.attachment-title { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; font-weight: 600; color: var(--color-text); margin: 0 0 0.75rem; }
+.attachment-grid { display: flex; flex-direction: column; gap: 6px; }
+.attachment-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius); background: var(--color-bg); border: 1px solid var(--color-border); transition: all 0.15s; }
+.attachment-item:hover { border-color: var(--color-primary); }
+.attachment-icon { color: var(--color-primary); flex-shrink: 0; }
+.attachment-info { flex: 1; min-width: 0; }
+.attachment-name { display: block; font-size: 0.85rem; font-weight: 500; color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment-meta { font-size: 0.72rem; color: var(--color-text-muted); }
+.attachment-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.attachment-actions button { background: none; border: 1px solid var(--color-border); color: var(--color-text-muted); padding: 4px 6px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; transition: all 0.15s; }
+.attachment-actions button:hover { color: var(--color-primary); border-color: var(--color-primary); }
+.attachment-actions .delete-btn:hover { color: var(--color-danger); border-color: var(--color-danger); }

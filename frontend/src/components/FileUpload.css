@@ -1,0 +1,16 @@
+.file-upload { margin: 1rem 0; }
+.file-drop-zone { border: 2px dashed var(--color-border); border-radius: var(--radius); padding: 1.5rem; text-align: center; cursor: pointer; transition: all 0.2s; color: var(--color-text-muted); background: var(--color-surface); }
+.file-drop-zone:hover, .file-drop-zone.drag-over { border-color: var(--color-primary); background: rgba(59,130,246,0.05); color: var(--color-primary); }
+.file-drop-zone p { margin: 0.5rem 0 0.25rem; font-size: 0.9rem; }
+.file-browse { color: var(--color-primary); text-decoration: underline; font-weight: 500; }
+.file-drop-zone small { font-size: 0.75rem; opacity: 0.7; }
+.file-list { margin-top: 0.75rem; }
+.file-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); margin-bottom: 4px; font-size: 0.85rem; color: var(--color-text); }
+.file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-size { color: var(--color-text-muted); font-size: 0.75rem; flex-shrink: 0; }
+.file-remove { background: none; border: none; color: var(--color-danger); cursor: pointer; padding: 2px; display: flex; align-items: center; }
+.file-upload-btn { width: 100%; margin-top: 0.5rem; padding: 10px; background: var(--color-primary); color: #fff; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s; }
+.file-upload-btn:hover:not(:disabled) { background: var(--color-primary-hover); }
+.file-upload-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
