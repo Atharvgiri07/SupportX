@@ -9,7 +9,11 @@ import StarRating from '../../components/StarRating';
 import Loader from '../../components/Loader';
 import TicketTimeline from '../../components/TicketTimeline';
 import AISummaryPanel from '../../components/AISummaryPanel';
-import { FiCheckCircle, FiArrowLeft, FiSend, FiLock, FiPlay, FiTrash2 } from 'react-icons/fi';
+import FileUpload from '../../components/FileUpload';
+import AttachmentList from '../../components/AttachmentList';
+import TagInput from '../../components/TagInput';
+import CannedResponsePicker from '../../components/CannedResponsePicker';
+import { FiCheckCircle, FiArrowLeft, FiSend, FiLock, FiPlay, FiTrash2, FiEyeOff } from 'react-icons/fi';
 import './TicketDetail.css';
 
 const TicketDetail = () => {
@@ -22,6 +26,9 @@ const TicketDetail = () => {
   const [loading, setLoading] = useState(true);
   const [commentText, setCommentText] = useState('');
   const [isResolutionComment, setIsResolutionComment] = useState(false);
+  const [isInternalNote, setIsInternalNote] = useState(false);
+  const [attachmentRefresh, setAttachmentRefresh] = useState(0);
+  const [savingTags, setSavingTags] = useState(false);
   const [posting, setPosting] = useState(false);
   const [resolving, setResolving] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -59,14 +66,32 @@ const TicketDetail = () => {
     if (!commentText.trim()) return;
     setPosting(true);
     try {
-      await api.post(`/tickets/${id}/comments`, { text: commentText, isResolution: isResolutionComment });
+      await api.post(`/tickets/${id}/comments`, {
+        text: commentText,
+        isResolution: isInternalNote ? false : isResolutionComment,
+        isInternal: isInternalNote,
+      });
       setCommentText('');
       setIsResolutionComment(false);
+      setIsInternalNote(false);
       await fetchTicket();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not add comment');
     } finally {
       setPosting(false);
+    }
+  };
+
+  const handleTagsChange = async (newTags) => {
+    setSavingTags(true);
+    try {
+      const { data } = await api.patch(`/tickets/${id}/tags`, { tags: newTags });
+      setTicket((prev) => ({ ...prev, tags: data.tags || newTags }));
+      toast.success('Tags updated');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update tags');
+    } finally {
+      setSavingTags(false);
     }
   };
 
@@ -145,6 +170,7 @@ const TicketDetail = () => {
   if (!ticket) return <p className="error-text" style={{ padding: 32 }}>Ticket not found.</p>;
 
   const isResolved = ticket.status === 'Resolved' || ticket.status === 'Closed';
+  const canUseStaffTools = isAdmin || (ticket.assignedTo?._id && ticket.assignedTo._id === user?._id);
 
   return (
     <div className="ticket-detail">
@@ -178,6 +204,28 @@ const TicketDetail = () => {
                 {new Date(ticket.dueDate).toLocaleString()}
                 {ticket.status !== 'Resolved' && ticket.status !== 'Closed' && new Date(ticket.dueDate) < new Date() && ' ⚠️ OVERDUE'}
               </span>
+            </div>
+          )}
+        </div>
+
+        <div className="ticket-detail-tags-section">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)' }}>
+              Tags {savingTags ? '(Saving...)' : ''}
+            </span>
+          </div>
+          {canUseStaffTools ? (
+            <TagInput
+              tags={ticket.tags || []}
+              onChange={handleTagsChange}
+              suggestions={['urgent', 'bug', 'hardware', 'network', 'access', 'billing', 'vpn', 'onboarding']}
+              placeholder="Type a tag and press Enter..."
+            />
+          ) : (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {(ticket.tags || []).length > 0
+                ? ticket.tags.map((t) => <span key={t} className="ticket-readonly-tag">{t}</span>)
+                : <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>No tags</span>}
             </div>
           )}
         </div>
@@ -337,6 +385,15 @@ const TicketDetail = () => {
 
       <AISummaryPanel ticketId={id} />
 
+      <div className="card ticket-detail-attachments" style={{ padding: 24, marginBottom: 20 }}>
+        <h3 style={{ marginTop: 0, marginBottom: 12 }}>Attachments</h3>
+        <AttachmentList ticketId={id} refreshTrigger={attachmentRefresh} />
+        <FileUpload
+          ticketId={id}
+          onUploadComplete={() => setAttachmentRefresh((prev) => prev + 1)}
+        />
+      </div>
+
       <div className="card ticket-detail-comments">
         <h3 style={{ marginBottom: 16 }}>Comments ({ticket.comments?.length || 0})</h3>
 
@@ -345,12 +402,20 @@ const TicketDetail = () => {
         )}
 
         {ticket.comments?.map((comment) => (
-          <div key={comment._id} className={`comment${comment.isResolution ? ' comment-resolution' : ''}`}>
+          <div
+            key={comment._id}
+            className={`comment${comment.isResolution ? ' comment-resolution' : ''}${comment.isInternal ? ' comment-internal' : ''}`}
+          >
             <div className="comment-author">
               <span>{comment.user?.name || 'User'}</span>
               {comment.isResolution && (
                 <span className="comment-resolution-tag">
                   <FiCheckCircle size={12} /> Resolution
+                </span>
+              )}
+              {comment.isInternal && (
+                <span className="comment-internal-tag">
+                  <FiEyeOff size={12} /> Internal Note
                 </span>
               )}
             </div>
@@ -360,25 +425,55 @@ const TicketDetail = () => {
 
         <form onSubmit={handleAddComment} style={{ marginTop: 20 }}>
           <div className="field">
-            <label htmlFor="comment">Add a comment</label>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <label htmlFor="comment" style={{ margin: 0 }}>
+                {isInternalNote ? 'Add an internal staff note (hidden from requester)' : 'Add a comment'}
+              </label>
+              {canUseStaffTools && (
+                <CannedResponsePicker
+                  onSelect={(content) =>
+                    setCommentText((prev) => (prev ? `${prev}\n${content}` : content))
+                  }
+                />
+              )}
+            </div>
             <input
               id="comment"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              placeholder="Type your comment or update notes..."
+              placeholder={isInternalNote ? 'Write an internal note visible only to staff...' : 'Type your comment or update notes...'}
             />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
-            <label className="comment-resolution-checkbox" style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13 }}>
-              <input
-                type="checkbox"
-                checked={isResolutionComment}
-                onChange={(e) => setIsResolutionComment(e.target.checked)}
-              />
-              Mark as official resolution note
-            </label>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+              <label className="comment-resolution-checkbox" style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, marginBottom: 0 }}>
+                <input
+                  type="checkbox"
+                  checked={isResolutionComment}
+                  disabled={isInternalNote}
+                  onChange={(e) => {
+                    setIsResolutionComment(e.target.checked);
+                    if (e.target.checked) setIsInternalNote(false);
+                  }}
+                />
+                Mark as official resolution note
+              </label>
+              {canUseStaffTools && (
+                <label className="comment-resolution-checkbox" style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, marginBottom: 0, color: '#d97706' }}>
+                  <input
+                    type="checkbox"
+                    checked={isInternalNote}
+                    onChange={(e) => {
+                      setIsInternalNote(e.target.checked);
+                      if (e.target.checked) setIsResolutionComment(false);
+                    }}
+                  />
+                  Internal note (staff only)
+                </label>
+              )}
+            </div>
             <button type="submit" className="btn btn-primary" disabled={posting || !commentText.trim()}>
-              <FiSend size={15} /> {posting ? 'Posting…' : 'Add Comment'}
+              <FiSend size={15} /> {posting ? 'Posting…' : isInternalNote ? 'Save Internal Note' : 'Add Comment'}
             </button>
           </div>
         </form>

@@ -1,0 +1,178 @@
+.sx-ambient-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sx-ambient-bg.is-paused * {
+  animation-play-state: paused !important;
+}
+
+.sx-ambient-aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(42px);
+  opacity: 0.14;
+  will-change: transform, opacity;
+  transition: opacity 0.4s ease;
+}
+
+[data-theme='dark'] .sx-ambient-aurora {
+  opacity: 0.2;
+}
+
+.sx-aurora-one {
+  width: 240px;
+  height: 240px;
+  top: -55px;
+  right: -45px;
+  background: radial-gradient(circle, #3b82f6 0%, #38bdf8 55%, transparent 75%);
+  animation: sxAuroraDriftOne 16s ease-in-out infinite alternate;
+}
+
+.sx-aurora-two {
+  width: 220px;
+  height: 220px;
+  bottom: -60px;
+  left: -50px;
+  background: radial-gradient(circle, #6366f1 0%, #2563eb 55%, transparent 75%);
+  animation: sxAuroraDriftTwo 20s ease-in-out infinite alternate;
+}
+
+.sx-ambient-thinking .sx-ambient-aurora,
+.sx-ambient-generating .sx-ambient-aurora {
+  opacity: 0.22;
+}
+
+[data-theme='dark'] .sx-ambient-thinking .sx-ambient-aurora,
+[data-theme='dark'] .sx-ambient-generating .sx-ambient-aurora {
+  opacity: 0.28;
+}
+
+.sx-ambient-geo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--color-primary);
+  opacity: 0.08;
+}
+
+[data-theme='dark'] .sx-ambient-geo {
+  opacity: 0.12;
+}
+
+.sx-geo-float-1,
+.sx-geo-float-2,
+.sx-geo-float-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.sx-geo-float-1 {
+  animation: sxGeoDriftA 18s ease-in-out infinite alternate;
+}
+
+.sx-geo-float-2 {
+  animation: sxGeoDriftB 22s ease-in-out infinite alternate;
+}
+
+.sx-geo-float-3 {
+  animation: sxGeoDriftC 20s ease-in-out infinite alternate;
+}
+
+.sx-geo-trace {
+  opacity: 0.55;
+  animation: sxTraceFlow 24s linear infinite;
+}
+
+.sx-ambient-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  opacity: 0.26;
+  will-change: transform, opacity;
+}
+
+.sx-dot-1 {
+  top: 22%;
+  left: 16%;
+  animation: sxParticleFloat 14s ease-in-out infinite;
+}
+
+.sx-dot-2 {
+  top: 48%;
+  right: 18%;
+  width: 5px;
+  height: 5px;
+  background: #38bdf8;
+  animation: sxParticleFloat 17s ease-in-out infinite reverse;
+}
+
+.sx-dot-3 {
+  bottom: 28%;
+  left: 34%;
+  animation: sxParticleFloat 19s ease-in-out infinite 2s;
+}
+
+.sx-dot-4 {
+  top: 72%;
+  right: 28%;
+  width: 3px;
+  height: 3px;
+  background: #818cf8;
+  animation: sxParticleFloat 15s ease-in-out infinite 1s;
+}
+
+@keyframes sxAuroraDriftOne {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-28px, 24px, 0) scale(1.12); }
+}
+
+@keyframes sxAuroraDriftTwo {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(26px, -22px, 0) scale(1.1); }
+}
+
+@keyframes sxGeoDriftA {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { transform: translate3d(14px, 18px, 0) rotate(14deg); }
+}
+
+@keyframes sxGeoDriftB {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { transform: translate3d(-16px, 20px, 0) rotate(-18deg); }
+}
+
+@keyframes sxGeoDriftC {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { transform: translate3d(-12px, -16px, 0) rotate(12deg); }
+}
+
+@keyframes sxTraceFlow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -120; }
+}
+
+@keyframes sxParticleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.18;
+  }
+  50% {
+    transform: translate3d(12px, -16px, 0) scale(1.25);
+    opacity: 0.42;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-ambient-bg * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

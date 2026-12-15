@@ -33,8 +33,20 @@ const twoFactorLimiter = rateLimit({
   },
 });
 
+// Rate limiter for AI Support Copilot endpoints
+const aiChatLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Too many AI Copilot requests. Please wait a moment before sending another message.',
+  },
+});
+
 module.exports = {
   loginLimiter,
   passwordResetLimiter,
   twoFactorLimiter,
+  aiChatLimiter,
 };

@@ -21,12 +21,16 @@ import {
   FiLayout,
   FiZap,
   FiBook,
+  FiCalendar,
 } from 'react-icons/fi';
 import './Sidebar.css';
 
 const EMPLOYEE_LINKS = [
   { to: '/dashboard', label: 'Dashboard', icon: FiGrid },
+  { to: '/create-ticket', label: 'Raise Ticket', icon: FiPlusCircle },
   { to: '/tickets', label: 'My Tickets', icon: FiInbox },
+  { to: '/kanban', label: 'Ticket Board', icon: FiLayout },
+  { to: '/calendar', label: 'Calendar', icon: FiCalendar },
   { to: '/performance', label: 'My Performance', icon: FiBarChart2 },
   { to: '/leaderboard', label: 'Leaderboard', icon: FiAward },
   { to: '/knowledge-base', label: 'Knowledge Base', icon: FiBook },
@@ -40,6 +44,7 @@ const ADMIN_LINKS = [
   { to: '/create-ticket', label: 'Create Ticket', icon: FiPlusCircle },
   { to: '/all-tickets', label: 'All Tickets', icon: FiList },
   { to: '/kanban', label: 'Kanban Board', icon: FiLayout },
+  { to: '/calendar', label: 'Calendar', icon: FiCalendar },
   { to: '/departments', label: 'Departments', icon: FiFolder },
   { to: '/categories', label: 'Categories', icon: FiTag },
   { to: '/employees', label: 'Employees', icon: FiUsers },

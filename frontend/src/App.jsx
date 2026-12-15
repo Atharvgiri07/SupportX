@@ -34,7 +34,9 @@ import DepartmentAnalytics from './pages/admin/DepartmentAnalytics';
 import KanbanBoard from './pages/admin/KanbanBoard';
 import CannedResponses from './pages/admin/CannedResponses';
 import KnowledgeBase from './pages/KnowledgeBase';
+import Calendar from './pages/employee/Calendar';
 import AIChatbot from './components/AIChatbot';
+import CommandPalette from './components/CommandPalette';
 
 const AppShell = ({ children }) => {
   const { user } = useAuth();
@@ -52,6 +54,7 @@ const AppShell = ({ children }) => {
         </main>
       </div>
       <AIChatbot />
+      <CommandPalette />
     </>
   );
 };
@@ -151,7 +154,7 @@ function App() {
                 <Route
                   path="/create-ticket"
                   element={
-                    <ProtectedRoute adminOnly>
+                    <ProtectedRoute>
                       <CreateTicket />
                     </ProtectedRoute>
                   }
@@ -215,8 +218,16 @@ function App() {
                 <Route
                   path="/kanban"
                   element={
-                    <ProtectedRoute adminOnly>
+                    <ProtectedRoute>
                       <KanbanBoard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/calendar"
+                  element={
+                    <ProtectedRoute>
+                      <Calendar />
                     </ProtectedRoute>
                   }
                 />

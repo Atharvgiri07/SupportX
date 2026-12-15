@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
 import {
   FiPlusCircle,
   FiFileText,
@@ -11,8 +13,10 @@ import {
   FiCheckCircle,
   FiArrowRight,
   FiUserCheck,
+  FiBook,
 } from 'react-icons/fi';
 import AISuggestionPanel from '../../components/AISuggestionPanel';
+import TagInput from '../../components/TagInput';
 import './CreateTicket.css';
 
 const PRIORITIES = [
@@ -23,6 +27,8 @@ const PRIORITIES = [
 ];
 
 const CreateTicket = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [departments, setDepartments] = useState([]);
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState({
@@ -31,7 +37,9 @@ const CreateTicket = () => {
     category: '',
     priority: 'Medium',
     department: '',
+    tags: [],
   });
+  const [suggestedArticles, setSuggestedArticles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [assignmentResult, setAssignmentResult] = useState(null);
 
@@ -59,6 +67,23 @@ const CreateTicket = () => {
     fetchDropdownData();
   }, []);
 
+  useEffect(() => {
+    const q = form.title.trim();
+    if (q.length < 3) {
+      setSuggestedArticles([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get('/articles', { params: { search: q } });
+        setSuggestedArticles(Array.isArray(res.data) ? res.data.slice(0, 3) : []);
+      } catch {
+        setSuggestedArticles([]);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [form.title]);
+
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
@@ -84,6 +109,7 @@ const CreateTicket = () => {
         category: categories.length > 0 ? categories[0].name : '',
         priority: 'Medium',
         department: departments.length > 0 ? departments[0]._id : '',
+        tags: [],
       });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not create ticket');
@@ -103,7 +129,7 @@ const CreateTicket = () => {
             <FiPlusCircle size={22} color="#ffffff" />
           </div>
           <div>
-            <h1 className="header-main-title">Create Support Ticket</h1>
+            <h1 className="header-main-title">{isAdmin ? 'Create Support Ticket' : 'Raise Support Ticket'}</h1>
             <p className="header-sub-title">
               Tickets are intelligently auto-assigned to the employee with the lightest workload in the selected department.
             </p>
@@ -168,6 +194,22 @@ const CreateTicket = () => {
             }}
           />
 
+          {suggestedArticles.length > 0 && (
+            <div className="kb-suggestions-box">
+              <div className="kb-suggestions-title">
+                <FiBook size={14} /> Helpful Knowledge Base Articles Found
+              </div>
+              <div className="kb-suggestions-list">
+                {suggestedArticles.map((art) => (
+                  <Link key={art._id} to="/knowledge-base" className="kb-suggestion-chip">
+                    <span>{art.title}</span>
+                    <small>{art.category}</small>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Category & Department Grid */}
           <div className="form-grid-two">
             <div className="field">
@@ -213,6 +255,17 @@ const CreateTicket = () => {
                 </select>
               </div>
             </div>
+          </div>
+
+          {/* Tags */}
+          <div className="field">
+            <label>Tags (Optional)</label>
+            <TagInput
+              tags={form.tags}
+              onChange={(newTags) => setForm((prev) => ({ ...prev, tags: newTags }))}
+              suggestions={['urgent', 'bug', 'hardware', 'network', 'access', 'vpn', 'billing']}
+              placeholder="Add tags and press Enter..."
+            />
           </div>
 
           {/* Interactive Priority Selector Cards */}

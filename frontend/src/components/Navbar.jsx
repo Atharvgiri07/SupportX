@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import NotificationBell from './NotificationBell';
-import { FiLogOut, FiZap, FiSun, FiMoon, FiUser, FiLock, FiChevronDown } from 'react-icons/fi';
+import { FiLogOut, FiZap, FiSun, FiMoon, FiUser, FiLock, FiChevronDown, FiSearch } from 'react-icons/fi';
 import './Navbar.css';
 
 const Navbar = () => {
@@ -37,6 +37,17 @@ const Navbar = () => {
         SupportX
       </div>
       <div className="navbar-user">
+        <button
+          type="button"
+          className="navbar-cmd-btn"
+          onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
+          title="Quick Search (Ctrl+K)"
+        >
+          <FiSearch size={14} />
+          <span className="navbar-cmd-text">Quick Search</span>
+          <kbd className="navbar-cmd-kbd">Ctrl+K</kbd>
+        </button>
+
         <NotificationBell />
 
         <button

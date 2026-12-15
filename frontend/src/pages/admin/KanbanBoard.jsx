@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import api from '../../utils/api';
 import { toast } from 'react-toastify';
@@ -16,6 +17,8 @@ const COLUMNS = [
 const PRIORITY_COLORS = { Critical: '#ef4444', High: '#f97316', Medium: '#f59e0b', Low: '#22c55e' };
 
 const KanbanBoard = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const { socket } = useSocket();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -26,11 +29,12 @@ const KanbanBoard = () => {
 
   const fetchTickets = useCallback(async () => {
     try {
-      const res = await api.get('/tickets');
-      setTickets(res.data);
+      const endpoint = isAdmin ? '/tickets' : '/tickets/my';
+      const res = await api.get(endpoint);
+      setTickets(Array.isArray(res.data) ? res.data : []);
     } catch { toast.error('Failed to load tickets'); }
     finally { setLoading(false); }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     fetchTickets();
@@ -79,7 +83,7 @@ const KanbanBoard = () => {
   return (
     <div className="kanban-page">
       <div className="kanban-header">
-        <h1>Kanban Board</h1>
+        <h1>{isAdmin ? 'Kanban Board' : 'My Ticket Board'}</h1>
         <div className="kanban-actions">
           <button className="kanban-filter-btn" onClick={() => setShowFilters(!showFilters)}>
             <FiFilter size={16} /> Filters <FiChevronDown size={14} className={showFilters ? 'rotated' : ''} />

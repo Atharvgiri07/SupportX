@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import TicketCard from '../../components/TicketCard';
@@ -9,9 +9,10 @@ import {
   FiClock,
   FiLoader,
   FiCheckCircle,
-  FiLock,
   FiAlertTriangle,
   FiSearch,
+  FiPlusCircle,
+  FiSend,
 } from 'react-icons/fi';
 import './MyTickets.css';
 
@@ -19,7 +20,9 @@ const PRIORITY_WEIGHTS = { Critical: 4, High: 3, Medium: 2, Low: 1 };
 
 const MyTickets = () => {
   const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState('assigned'); // assigned | raised
   const [tickets, setTickets] = useState([]);
+  const [raisedTickets, setRaisedTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -30,8 +33,12 @@ const MyTickets = () => {
   useEffect(() => {
     const fetchTickets = async () => {
       try {
-        const { data } = await api.get('/tickets/my');
-        setTickets(Array.isArray(data) ? data : []);
+        const [assignedRes, raisedRes] = await Promise.all([
+          api.get('/tickets/my'),
+          api.get('/tickets/raised'),
+        ]);
+        setTickets(Array.isArray(assignedRes.data) ? assignedRes.data : []);
+        setRaisedTickets(Array.isArray(raisedRes.data) ? raisedRes.data : []);
       } catch (err) {
         setError(err.response?.data?.message || 'Could not load your tickets');
       } finally {
@@ -44,6 +51,8 @@ const MyTickets = () => {
   // Admins don't get tickets auto-assigned to them
   if (user?.role === 'admin') return <Navigate to="/all-tickets" replace />;
 
+  const currentTickets = activeTab === 'assigned' ? tickets : raisedTickets;
+
   // Metric KPI calculation
   const { openCount, inProgressCount, resolvedCount, closedCount, overdueCount } = useMemo(() => {
     const now = new Date();
@@ -53,7 +62,7 @@ const MyTickets = () => {
     let cls = 0;
     let od = 0;
 
-    tickets.forEach((t) => {
+    currentTickets.forEach((t) => {
       if (t.status === 'Open') op++;
       if (t.status === 'In Progress') inp++;
       if (t.status === 'Resolved') res++;
@@ -71,13 +80,13 @@ const MyTickets = () => {
       closedCount: cls,
       overdueCount: od,
     };
-  }, [tickets]);
+  }, [currentTickets]);
 
   // Filtered & Sorted Tickets
   const filteredTickets = useMemo(() => {
     const now = new Date();
 
-    let list = tickets.filter((t) => {
+    let list = currentTickets.filter((t) => {
       // Status filter
       if (statusFilter === 'Overdue') {
         const isOverdue = ['Open', 'In Progress'].includes(t.status) && t.dueDate && new Date(t.dueDate) < now;
@@ -121,7 +130,7 @@ const MyTickets = () => {
     });
 
     return list;
-  }, [tickets, statusFilter, priorityFilter, search, sortBy]);
+  }, [currentTickets, statusFilter, priorityFilter, search, sortBy]);
 
   if (loading) return <Loader />;
 
@@ -129,11 +138,33 @@ const MyTickets = () => {
     <div className="my-tickets-page">
       <div className="my-tickets-header">
         <div>
-          <h1>My Assigned Tickets</h1>
+          <h1>{activeTab === 'assigned' ? 'My Assigned Tickets' : 'Tickets Raised by Me'}</h1>
           <p style={{ color: 'var(--color-text-muted)', marginTop: 4 }}>
-            Manage, resolve, and update tickets dispatched to your queue
+            {activeTab === 'assigned'
+              ? 'Manage, resolve, and update tickets dispatched to your queue'
+              : 'Track support requests you submitted to other teams'}
           </p>
         </div>
+        <Link to="/create-ticket" className="btn btn-primary my-tickets-raise-btn">
+          <FiPlusCircle size={15} /> Raise Ticket
+        </Link>
+      </div>
+
+      <div className="my-tickets-tabs">
+        <button
+          type="button"
+          className={`my-tickets-tab${activeTab === 'assigned' ? ' active' : ''}`}
+          onClick={() => { setActiveTab('assigned'); setStatusFilter('All'); }}
+        >
+          <FiInbox size={15} /> Assigned to Me ({tickets.length})
+        </button>
+        <button
+          type="button"
+          className={`my-tickets-tab${activeTab === 'raised' ? ' active' : ''}`}
+          onClick={() => { setActiveTab('raised'); setStatusFilter('All'); }}
+        >
+          <FiSend size={15} /> Raised by Me ({raisedTickets.length})
+        </button>
       </div>
 
       {error && <p className="error-text">{error}</p>}
@@ -148,8 +179,8 @@ const MyTickets = () => {
             <FiInbox size={18} />
           </div>
           <div>
-            <span className="kpi-label">Total Assigned</span>
-            <h3 className="kpi-val">{tickets.length}</h3>
+            <span className="kpi-label">{activeTab === 'assigned' ? 'Total Assigned' : 'Total Raised'}</span>
+            <h3 className="kpi-val">{currentTickets.length}</h3>
           </div>
         </div>
 

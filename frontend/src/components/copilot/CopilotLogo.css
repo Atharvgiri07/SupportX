@@ -1,0 +1,166 @@
+.sx-copilot-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+  --sx-logo-accent: #3b82f6;
+  --sx-logo-glow: #60a5fa;
+}
+
+.sx-copilot-logo svg {
+  display: block;
+  overflow: visible;
+}
+
+.sx-logo-orbit-outer,
+.sx-logo-orbit-inner,
+.sx-logo-core,
+.sx-logo-aura,
+.sx-logo-beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+/* Idle state: calm, continuous intelligence */
+.sx-state-idle .sx-logo-orbit-outer {
+  animation: sxSpinCW 18s linear infinite;
+}
+
+.sx-state-idle .sx-logo-orbit-inner {
+  animation: sxSpinCCW 13s linear infinite;
+}
+
+.sx-state-idle .sx-logo-aura {
+  animation: sxBreathe 3.8s ease-in-out infinite;
+}
+
+/* Thinking state: concentrated scanning pulse */
+.sx-state-thinking {
+  --sx-logo-accent: #38bdf8;
+  --sx-logo-glow: #7dd3fc;
+}
+
+.sx-state-thinking .sx-logo-orbit-outer {
+  animation: sxSpinCW 3.6s linear infinite;
+}
+
+.sx-state-thinking .sx-logo-orbit-inner {
+  animation: sxSpinCCW 2.4s linear infinite;
+}
+
+.sx-state-thinking .sx-logo-core {
+  animation: sxCorePulse 1.1s ease-in-out infinite;
+}
+
+.sx-state-thinking .sx-logo-aura {
+  animation: sxAuraScan 1.2s ease-in-out infinite;
+}
+
+/* Generating state: active token emission rhythm */
+.sx-state-generating {
+  --sx-logo-accent: #6366f1;
+  --sx-logo-glow: #38bdf8;
+}
+
+.sx-state-generating .sx-logo-orbit-outer {
+  animation: sxSpinCW 2.2s linear infinite;
+}
+
+.sx-state-generating .sx-logo-orbit-inner {
+  animation: sxSpinCCW 1.6s linear infinite;
+}
+
+.sx-state-generating .sx-logo-core {
+  animation: sxSparkWave 0.9s ease-in-out infinite;
+}
+
+.sx-state-generating .sx-logo-beacon {
+  animation: sxBeaconFlash 0.9s ease-in-out infinite;
+}
+
+/* Success state: crisp emerald confirmation burst */
+.sx-state-success {
+  --sx-logo-accent: #10b981;
+  --sx-logo-glow: #34d399;
+}
+
+.sx-state-success .sx-logo-orbit-outer {
+  animation: sxSpinCW 8s linear infinite;
+}
+
+.sx-state-success .sx-logo-core {
+  animation: sxSuccessPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.sx-state-success .sx-logo-aura {
+  animation: sxSuccessHalo 0.75s ease-out 1;
+}
+
+/* Error / unavailable state: damped amber-red pulse */
+.sx-state-error {
+  --sx-logo-accent: #f59e0b;
+  --sx-logo-glow: #ef4444;
+}
+
+.sx-state-error .sx-logo-orbit-outer {
+  animation: sxSpinCW 28s linear infinite;
+}
+
+.sx-state-error .sx-logo-aura {
+  animation: sxBreathe 2s ease-in-out infinite;
+}
+
+@keyframes sxSpinCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sxSpinCCW {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes sxBreathe {
+  0%, 100% { transform: scale(0.94); opacity: 0.7; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes sxCorePulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.85; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes sxAuraScan {
+  0%, 100% { transform: scale(0.9); opacity: 0.55; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+
+@keyframes sxSparkWave {
+  0%, 100% { transform: scale(0.95) rotate(0deg); }
+  50% { transform: scale(1.12) rotate(12deg); }
+}
+
+@keyframes sxBeaconFlash {
+  0%, 100% { transform: scale(0.9); opacity: 0.8; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+
+@keyframes sxSuccessPop {
+  0% { transform: scale(0.85); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+@keyframes sxSuccessHalo {
+  0% { transform: scale(0.85); opacity: 0.95; }
+  100% { transform: scale(1.35); opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-copilot-logo * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

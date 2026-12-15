@@ -1,8 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
-const { aiChat } = require('../controllers/aiChatController');
+const { aiChatLimiter } = require('../middleware/rateLimiter');
+const { aiChat, getCopilotContext } = require('../controllers/aiChatController');
 
-router.post('/chat', protect, aiChat);
+router.get('/copilot-context', protect, getCopilotContext);
+router.post('/chat', protect, aiChatLimiter, aiChat);
 
 module.exports = router;

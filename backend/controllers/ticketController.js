@@ -7,7 +7,10 @@ const { createNotification } = require('../services/notificationService');
 const { categorizeTicket, predictPriority, summarizeTicket } = require('../services/aiTicketService');
 const Category = require('../models/Category');
 const Comment = require('../models/Comment');
+const Attachment = require('../models/Attachment');
 const TicketHistory = require('../models/TicketHistory');
+const { canAccessTicket, isStaffOnTicket } = require('../services/aiCopilotService');
+const fs = require('fs');
 const findBestAssignee = require('../utils/autoAssign');
 const calculatePoints = require('../utils/calculatePoints');
 const { checkAndAwardBadges } = require('../utils/checkBadges');
@@ -15,10 +18,10 @@ const logActivity = require('../utils/logActivity');
 
 // @desc   Create a ticket — auto-assigns it to the best available employee
 // @route  POST /api/tickets
-// @access Private/Admin
+// @access Private
 const createTicket = async (req, res) => {
   try {
-    const { title, description, category, priority, department } = req.body;
+    const { title, description, category, priority, department, tags } = req.body;
 
     if (!title || !description || !category || !department) {
       return res.status(400).json({ message: 'Please fill all required fields' });
@@ -36,12 +39,17 @@ const createTicket = async (req, res) => {
     const slaHours = SLA_HOURS[priority] || SLA_HOURS.Medium;
     const dueDate = new Date(Date.now() + slaHours * 60 * 60 * 1000);
 
+    const cleanTags = Array.isArray(tags)
+      ? [...new Set(tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))]
+      : [];
+
     const ticket = await Ticket.create({
       title: title.trim(),
       description: description.trim(),
       category: category.trim(),
       priority: priority || 'Medium',
       department,
+      tags: cleanTags,
       createdBy: req.user._id,
       assignedTo: assignee ? assignee._id : null,
       dueDate,
@@ -133,6 +141,22 @@ const getMyTickets = async (req, res) => {
   try {
     const tickets = await Ticket.find({ assignedTo: req.user._id })
       .populate('department', 'name')
+      .populate('assignedTo', 'name email')
+      .sort({ createdAt: -1 });
+    res.json(tickets);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// @desc   Get tickets raised/created by the logged-in user
+// @route  GET /api/tickets/raised
+// @access Private
+const getRaisedTickets = async (req, res) => {
+  try {
+    const tickets = await Ticket.find({ createdBy: req.user._id })
+      .populate('department', 'name')
+      .populate('assignedTo', 'name email')
       .sort({ createdAt: -1 });
     res.json(tickets);
   } catch (error) {
@@ -155,7 +179,19 @@ const getTicketById = async (req, res) => {
       });
 
     if (!ticket) return res.status(404).json({ message: 'Ticket not found' });
-    res.json(ticket);
+
+    if (!canAccessTicket(req.user, ticket)) {
+      return res.status(403).json({ message: 'Not authorized to view this ticket' });
+    }
+
+    const isStaffViewer = isStaffOnTicket(req.user, ticket);
+
+    const ticketObj = ticket.toObject();
+    if (!isStaffViewer && Array.isArray(ticketObj.comments)) {
+      ticketObj.comments = ticketObj.comments.filter((c) => !c.isInternal);
+    }
+
+    res.json(ticketObj);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -395,7 +431,14 @@ const deleteTicket = async (req, res) => {
       }
     }
 
-    // Clean up related sub-documents
+    // Clean up related sub-documents and attachment files
+    const attachments = await Attachment.find({ ticket: ticket._id });
+    for (const att of attachments) {
+      try {
+        if (att.path && fs.existsSync(att.path)) fs.unlinkSync(att.path);
+      } catch (e) { /* non-blocking */ }
+    }
+    await Attachment.deleteMany({ ticket: ticket._id });
     await Comment.deleteMany({ ticket: ticket._id });
     await TicketHistory.deleteMany({ ticket: ticket._id });
     await Notification.deleteMany({ relatedId: ticket._id });
@@ -414,6 +457,12 @@ const deleteTicket = async (req, res) => {
 // @access Private
 const getTicketHistory = async (req, res) => {
   try {
+    const ticket = await Ticket.findById(req.params.id).select('assignedTo createdBy').lean();
+    if (!ticket) return res.status(404).json({ message: 'Ticket not found' });
+    if (!canAccessTicket(req.user, ticket)) {
+      return res.status(403).json({ message: 'Not authorized to view this ticket history' });
+    }
+
     const timeline = await getTicketTimeline(req.params.id);
     res.json(timeline);
   } catch (error) {
@@ -462,8 +511,16 @@ const aiSummary = async (req, res) => {
   try {
     const ticket = await Ticket.findById(req.params.id);
     if (!ticket) return res.status(404).json({ message: 'Ticket not found' });
+    if (!canAccessTicket(req.user, ticket)) {
+      return res.status(403).json({ message: 'Not authorized to summarize this ticket' });
+    }
 
-    const comments = await Comment.find({ ticket: ticket._id })
+    const allowInternal = isStaffOnTicket(req.user, ticket);
+    const commentFilter = allowInternal
+      ? { ticket: ticket._id }
+      : { ticket: ticket._id, isInternal: { $ne: true } };
+
+    const comments = await Comment.find(commentFilter)
       .populate('user', 'name')
       .sort({ createdAt: 1 })
       .lean();
@@ -589,6 +646,13 @@ const quickStatusUpdate = async (req, res) => {
 
     const ticket = await Ticket.findById(req.params.id);
     if (!ticket) return res.status(404).json({ message: 'Ticket not found' });
+
+    const isAuthorized =
+      req.user.role === 'admin' ||
+      (ticket.assignedTo && ticket.assignedTo.toString() === req.user._id.toString());
+    if (!isAuthorized) {
+      return res.status(403).json({ message: 'Not authorized to move this ticket' });
+    }
 
     if (status === 'Resolved') {
       return resolveTicket(req, res);
@@ -740,6 +804,7 @@ module.exports = {
   createTicket,
   getAllTickets,
   getMyTickets,
+  getRaisedTickets,
   getTicketById,
   updateTicketStatus,
   resolveTicket,
