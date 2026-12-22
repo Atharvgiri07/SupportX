@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-toastify';
 import CopilotLogo from './copilot/CopilotLogo';
 import CopilotAmbientBg from './copilot/CopilotAmbientBg';
+import { formatTicketKey } from '../utils/ticketFormat';
 import {
   FiX,
   FiSend,
@@ -149,7 +150,7 @@ const TicketDraftCard = ({ action, departments, categories, onCreated, onOpenTic
             <FiCheckCircle size={15} />
           </span>
           <span>Ticket Created Successfully</span>
-          <span className="copilot-ticket-id">#{createdTicket._id?.slice(-6).toUpperCase()}</span>
+          <span className="copilot-ticket-id">{formatTicketKey(createdTicket)}</span>
         </div>
         <div className="copilot-created-body">
           <strong>{createdTicket.title}</strong>
@@ -295,7 +296,7 @@ const ReplyDraftCard = ({ action, onPostedSuccess }) => {
     >
       <div className="copilot-action-head">
         <FiFileText size={15} />
-        <span>Draft Reply for #{action.ticketId?.slice(-6).toUpperCase()}</span>
+        <span>Draft Reply for {formatTicketKey(action.ticketId)}</span>
       </div>
       <textarea
         className="copilot-reply-textarea"
@@ -814,7 +815,7 @@ const AIChatbot = () => {
                   </div>
                   <div className="chatbot-subtitle">
                     {activeTicketId
-                      ? `Context: Ticket #${activeTicketId.slice(-6).toUpperCase()}`
+                      ? `Context: ${formatTicketKey(activeTicketId)}`
                       : `${user?.role === 'admin' ? 'Admin' : 'Employee'} • ${copilotMeta.stats?.openCount || 0} active`}
                   </div>
                 </div>
@@ -899,18 +900,34 @@ const AIChatbot = () => {
 
                         {msg.referencedTickets?.length > 0 && !msg.isStreaming && (
                           <div className="copilot-refs">
-                            {msg.referencedTickets.map((t) => (
-                              <button
-                                key={t._id}
-                                type="button"
-                                className={`copilot-ref-chip${t.isOverdue ? ' overdue' : ''}`}
-                                onClick={() => navigate(`/tickets/${t._id}`)}
-                              >
-                                <span className="ref-id">#{t.shortId}</span>
-                                <span className="ref-title">{t.title}</span>
-                                <span className="ref-status">{t.status}</span>
-                              </button>
-                            ))}
+                            {msg.referencedTickets.map((t) => {
+                              const ticketCode = formatTicketKey(t);
+                              const prioClass = String(t.priority || 'medium').toLowerCase();
+                              const statusClass = String(t.status || 'open').toLowerCase().replace(/\s+/g, '-');
+                              return (
+                                <button
+                                  key={t._id}
+                                  type="button"
+                                  className={`copilot-ref-chip${t.isOverdue ? ' overdue' : ''}`}
+                                  onClick={() => navigate(`/tickets/${t._id}`)}
+                                >
+                                  <div className="ref-top-row">
+                                    <span className="ref-id">{ticketCode}</span>
+                                    <span className={`ref-priority ${prioClass}`}>{t.priority}</span>
+                                    {t.isOverdue && <span className="ref-overdue-pill">Overdue</span>}
+                                    <span className={`ref-status ${statusClass}`}>{t.status}</span>
+                                  </div>
+                                  <div className="ref-title-row">
+                                    <span className="ref-title">{t.title}</span>
+                                    <FiArrowRight size={13} className="ref-arrow" />
+                                  </div>
+                                  <div className="ref-meta-row">
+                                    <span>{t.department || 'General'}</span>
+                                    {t.assignedTo && <span>• {t.assignedTo}</span>}
+                                  </div>
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
 

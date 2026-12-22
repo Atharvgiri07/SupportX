@@ -5,6 +5,7 @@ import api from '../../utils/api';
 import Loader from '../../components/Loader';
 import StatusBadge from '../../components/StatusBadge';
 import PriorityBadge from '../../components/PriorityBadge';
+import { formatTicketKey } from '../../utils/ticketFormat';
 import { FiTrash2, FiSearch, FiDownload } from 'react-icons/fi';
 import './AllTickets.css';
 
@@ -88,6 +89,7 @@ const AllTickets = () => {
     const q = search.trim().toLowerCase();
     const searchMatch =
       !q ||
+      formatTicketKey(t).toLowerCase().includes(q) ||
       (t.title || '').toLowerCase().includes(q) ||
       (t.description || '').toLowerCase().includes(q) ||
       (t.tags || []).some((tag) => tag.toLowerCase().includes(q));
@@ -186,9 +188,12 @@ const AllTickets = () => {
             {filtered.map((ticket) => (
               <tr key={ticket._id}>
                 <td>
-                  <Link to={`/tickets/${ticket._id}`} className="all-tickets-link">
-                    {ticket.title}
-                  </Link>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span className="all-tickets-key">{formatTicketKey(ticket)}</span>
+                    <Link to={`/tickets/${ticket._id}`} className="all-tickets-link">
+                      {ticket.title}
+                    </Link>
+                  </div>
                   {ticket.tags?.length > 0 && (
                     <div className="all-tickets-tags">
                       {ticket.tags.slice(0, 3).map((tag) => (

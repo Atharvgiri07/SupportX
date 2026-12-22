@@ -63,13 +63,22 @@ const isStaffOnTicket = (user, ticket) => {
   return assignedId === user._id.toString();
 };
 
+const formatTicketKey = (t) => {
+  if (t && typeof t === 'object' && t.ticketKey) return t.ticketKey;
+  const id = typeof t === 'string' ? t : t?._id?.toString();
+  if (!id) return 'SX-10000';
+  const num = (parseInt(id.slice(-6), 16) % 89999) + 10000;
+  return `SX-${num}`;
+};
+
 const formatTicketBrief = (t) => {
   const now = Date.now();
   const isOpenState = t.status === 'Open' || t.status === 'In Progress';
   const isOverdue = Boolean(isOpenState && t.dueDate && new Date(t.dueDate).getTime() < now);
   return {
     _id: t._id.toString(),
-    shortId: t._id.toString().slice(-6).toUpperCase(),
+    shortId: formatTicketKey(t),
+    ticketKey: formatTicketKey(t),
     title: t.title,
     status: t.status,
     priority: t.priority,
@@ -97,7 +106,8 @@ const extractTicketReferences = (message, explicitTicketId) => {
     }
   }
   const shortMatches = [...message.matchAll(/#([a-f0-9]{4,8})\b/gi)].map((m) => m[1].toLowerCase());
-  return { fullIds: fullIds.slice(0, 3), shortIds: shortMatches.slice(0, 3) };
+  const keyMatches = [...message.matchAll(/\b(SX-\d{4,6})\b/gi)].map((m) => m[1].toUpperCase());
+  return { fullIds: fullIds.slice(0, 3), shortIds: shortMatches.slice(0, 3), ticketKeys: keyMatches.slice(0, 3) };
 };
 
 const detectUserIntent = (message) => {
@@ -120,7 +130,7 @@ const gatherCopilotContext = async ({ user, message, ticketId }) => {
   const { departments, categories } = await getOrganizationMetadata();
   const isAdmin = user.role === 'admin';
   const intent = detectUserIntent(message);
-  const { fullIds, shortIds } = extractTicketReferences(message, ticketId);
+  const { fullIds, shortIds, ticketKeys } = extractTicketReferences(message, ticketId);
 
   const ticketOwnershipQuery = isAdmin
     ? {}
@@ -128,7 +138,7 @@ const gatherCopilotContext = async ({ user, message, ticketId }) => {
 
   const [recentTickets, openCount, overdueCount, kbArticles] = await Promise.all([
     Ticket.find(ticketOwnershipQuery)
-      .select('title status priority category department assignedTo createdBy dueDate tags createdAt')
+      .select('ticketKey title status priority category department assignedTo createdBy dueDate tags createdAt')
       .populate('department', 'name')
       .populate('assignedTo', 'name')
       .sort({ updatedAt: -1 })
@@ -188,24 +198,31 @@ const gatherCopilotContext = async ({ user, message, ticketId }) => {
         unauthorizedTicketRequested = true;
       }
     }
-  } else if (shortIds.length > 0) {
-    const match = recentTickets.find((t) =>
-      shortIds.some((s) => t._id.toString().toLowerCase().endsWith(s))
-    );
+  } else if (ticketKeys.length > 0 || shortIds.length > 0) {
+    const match = recentTickets.find((t) => {
+      const key = formatTicketKey(t).toUpperCase();
+      return (
+        ticketKeys.includes(key) ||
+        shortIds.some((s) => t._id.toString().toLowerCase().endsWith(s))
+      );
+    });
     if (match) {
       focusedTicket = match;
     } else {
-      // Check if an inaccessible ticket exists with that short suffix (for admin vs unauthorized notice)
       const candidates = await Ticket.find(ticketOwnershipQuery)
-        .select('title status priority category description department assignedTo createdBy dueDate tags createdAt')
+        .select('ticketKey title status priority category description department assignedTo createdBy dueDate tags createdAt')
         .populate('department', 'name')
         .populate('assignedTo', 'name')
         .sort({ createdAt: -1 })
         .limit(50)
         .lean();
-      focusedTicket = candidates.find((t) =>
-        shortIds.some((s) => t._id.toString().toLowerCase().endsWith(s))
-      ) || null;
+      focusedTicket = candidates.find((t) => {
+        const key = formatTicketKey(t).toUpperCase();
+        return (
+          ticketKeys.includes(key) ||
+          shortIds.some((s) => t._id.toString().toLowerCase().endsWith(s))
+        );
+      }) || null;
       if (!focusedTicket && !isAdmin) {
         unauthorizedTicketRequested = true;
       }
@@ -267,7 +284,7 @@ const buildSystemInstruction = ({ user, context }) => {
 
   const ticketLines = context.recentTickets.length > 0
     ? context.recentTickets
-        .map((t) => `- #${t.shortId} (${t._id}) | "${t.title}" | ${t.status} | ${t.priority} | Dept: ${t.department} | Assignee: ${t.assignedTo}${t.isOverdue ? ' | OVERDUE' : ''}`)
+        .map((t) => `- ${t.shortId} (${t._id}) | "${t.title}" | ${t.status} | ${t.priority} | Dept: ${t.department} | Assignee: ${t.assignedTo}${t.isOverdue ? ' | OVERDUE' : ''}`)
         .join('\n')
     : 'None';
 
@@ -281,7 +298,7 @@ const buildSystemInstruction = ({ user, context }) => {
   } else if (context.focusedTicket) {
     const f = context.focusedTicket;
     focusedSection = `<untrusted_ticket_data>
-ID: #${f.shortId} (${f._id})
+Ticket Key: ${f.shortId} (${f._id})
 Title: ${f.title}
 Status: ${f.status} | Priority: ${f.priority} | Category: ${f.category} | Dept: ${f.department}
 Assignee: ${f.assignedTo} | Due: ${f.dueDate ? new Date(f.dueDate).toISOString() : 'None'}${f.isOverdue ? ' (OVERDUE)' : ''}
@@ -493,7 +510,7 @@ const buildFallbackResponse = ({ message, context }) => {
     lines.push('You do not have permission to view that ticket. You can only inspect tickets assigned to you or created by you.');
   } else if (context.focusedTicket) {
     const t = context.focusedTicket;
-    lines.push(`**Ticket #${t.shortId}: ${t.title}**`);
+    lines.push(`**${t.shortId} — ${t.title}**`);
     lines.push(`- **Status:** ${t.status} | **Priority:** ${t.priority} (SLA: ${SLA_HOURS[t.priority] || 48}h)`);
     lines.push(`- **Department:** ${t.department} | **Assigned To:** ${t.assignedTo}`);
     if (t.dueDate) {
@@ -503,10 +520,9 @@ const buildFallbackResponse = ({ message, context }) => {
     if (context.recentTickets.length === 0) {
       lines.push('You currently have **0 tickets** in your queue.');
     } else {
-      lines.push(`You currently have **${context.stats.openCount} active** ticket(s) (${context.stats.overdueCount} overdue):`);
-      context.recentTickets.slice(0, 5).forEach((t) => {
-        lines.push(`- **#${t.shortId}** ${t.title} — *${t.status}* (${t.priority})${t.isOverdue ? ' ⚠️ Overdue' : ''}`);
-      });
+      lines.push(
+        `You currently have **${context.stats.openCount} active** ticket(s) (**${context.stats.overdueCount} overdue**) across your recent queue. Select any ticket card below to view details:`
+      );
     }
   } else if (context.intent.wantsSlaHelp) {
     lines.push('**SupportX SLA Policy:**');
@@ -536,7 +552,7 @@ const buildFallbackResponse = ({ message, context }) => {
       missingFields: [],
     };
   } else {
-    lines.push('Try asking me to **check your tickets**, **summarize a ticket (#ID)**, **explain SLAs**, **troubleshoot an issue**, or **create a support ticket**.');
+    lines.push('Try asking me to **check your tickets**, **summarize a ticket (e.g. SX-1001)**, **explain SLAs**, **troubleshoot an issue**, or **create a support ticket**.');
   }
 
   if (context.kbArticles.length > 0) {

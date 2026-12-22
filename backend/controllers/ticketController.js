@@ -43,7 +43,11 @@ const createTicket = async (req, res) => {
       ? [...new Set(tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))]
       : [];
 
+    const seqNum = 1001 + (await Ticket.countDocuments());
+    const ticketKey = `SX-${seqNum}`;
+
     const ticket = await Ticket.create({
+      ticketKey,
       title: title.trim(),
       description: description.trim(),
       category: category.trim(),

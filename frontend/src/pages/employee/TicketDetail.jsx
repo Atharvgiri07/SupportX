@@ -13,6 +13,7 @@ import FileUpload from '../../components/FileUpload';
 import AttachmentList from '../../components/AttachmentList';
 import TagInput from '../../components/TagInput';
 import CannedResponsePicker from '../../components/CannedResponsePicker';
+import { formatTicketKey } from '../../utils/ticketFormat';
 import { FiCheckCircle, FiArrowLeft, FiSend, FiLock, FiPlay, FiTrash2, FiEyeOff } from 'react-icons/fi';
 import './TicketDetail.css';
 
@@ -180,7 +181,10 @@ const TicketDetail = () => {
 
       <div className="card ticket-detail-header">
         <div className="ticket-detail-top">
-          <h1>{ticket.title}</h1>
+          <div>
+            <span className="ticket-detail-key-pill">{formatTicketKey(ticket)}</span>
+            <h1>{ticket.title}</h1>
+          </div>
           <div className="ticket-card-badges">
             <PriorityBadge priority={ticket.priority} />
             <StatusBadge status={ticket.status} />

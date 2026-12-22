@@ -5,6 +5,7 @@ import { useSocket } from '../../context/SocketContext';
 import api from '../../utils/api';
 import { toast } from 'react-toastify';
 import { FiFilter, FiRefreshCw, FiClock, FiUser, FiAlertTriangle, FiChevronDown } from 'react-icons/fi';
+import { formatTicketKey } from '../../utils/ticketFormat';
 import './KanbanBoard.css';
 
 const COLUMNS = [
@@ -127,7 +128,7 @@ const KanbanBoard = () => {
                                 onClick={() => window.open(`/tickets/${ticket._id}`, '_blank')}>
                                 <div className="kanban-card-header">
                                   <span className="kanban-priority-dot" style={{ background: PRIORITY_COLORS[ticket.priority] }} />
-                                  <span className="kanban-card-id">#{ticket._id.slice(-6)}</span>
+                                  <span className="kanban-card-id">{formatTicketKey(ticket)}</span>
                                   {sla === 'overdue' && <FiAlertTriangle className="sla-icon overdue" size={14} />}
                                   {sla === 'critical' && <FiClock className="sla-icon critical" size={14} />}
                                   {sla === 'warning' && <FiClock className="sla-icon warning" size={14} />}
