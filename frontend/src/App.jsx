@@ -4,6 +4,7 @@ import { SocketProvider } from './context/SocketContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { Analytics } from '@vercel/analytics/react';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
@@ -251,6 +252,7 @@ function App() {
               </Routes>
             </AppShell>
             <ToastContainer position="top-right" autoClose={3000} />
+            <Analytics />
           </BrowserRouter>
         </SocketProvider>
       </AuthProvider>
